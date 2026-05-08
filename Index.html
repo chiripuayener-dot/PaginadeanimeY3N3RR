@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Anime Y3N3R</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--r:#e50914;--bg:#080808;--bg2:#111;--bg3:#1a1a1a;--w:#f0f0f0;--g:#666;--glow:0 0 12px #e50914,0 0 30px #e5091450;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--w);font-family:'Rajdhani',sans-serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 15% 15%,#e5091412 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,#8b000018 0%,transparent 55%);z-index:0;pointer-events:none;}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:linear-gradient(180deg,rgba(8,8,8,.98),rgba(8,8,8,.9));backdrop-filter:blur(12px);border-bottom:2px solid var(--r);box-shadow:0 2px 30px #e5091430;padding:14px 16px 10px;}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.logo{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(1.1rem,5vw,1.8rem);letter-spacing:4px;}
+.logo .r{color:var(--r);text-shadow:var(--glow);}
+@keyframes flicker{0%,94%,100%{opacity:1}95%{opacity:.3}96%{opacity:1}97%{opacity:.5}}
+.search-wrap{position:relative;}
+.search-wrap input{width:100%;background:var(--bg3);border:1px solid #2a2a2a;color:var(--w);padding:10px 14px 10px 38px;border-radius:5px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;transition:border-color .2s;}
+.search-wrap input:focus{border-color:var(--r);}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--g);font-size:1rem;}
+
+/* FILTROS */
+.filters{position:relative;z-index:5;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #1a1a1a;}
+.filters::-webkit-scrollbar{display:none;}
+.filter-btn{flex-shrink:0;padding:6px 14px;border:1px solid #2a2a2a;background:transparent;color:#888;border-radius:20px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-size:0.8rem;font-weight:600;letter-spacing:1px;transition:all .2s;white-space:nowrap;}
+.filter-btn.active{color:var(--r);border-color:var(--r);background:#e5091412;}
+
+/* MAIN */
+main{position:relative;z-index:5;padding:0 0 40px;}
+.anime-section{margin-top:22px;}
+.sec-header{display:flex;align-items:center;gap:10px;padding:0 16px;margin-bottom:12px;}
+.sec-label{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:4px;color:var(--w);}
+.sec-icon{font-size:1rem;}
+.sec-line{flex:1;height:1px;background:linear-gradient(90deg,var(--r),transparent);}
+
+/* SCROLL ROW */
+.anime-row{display:flex;gap:10px;padding:0 16px;overflow-x:auto;scrollbar-width:none;}
+.anime-row::-webkit-scrollbar{display:none;}
+
+/* GRID BÚSQUEDA */
+.anime-grid-search{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 16px;margin-top:16px;}
+@media(min-width:480px){.anime-grid-search{grid-template-columns:repeat(3,1fr);}}
+
+/* CARD */
+.anime-card{flex-shrink:0;width:130px;border-radius:6px;overflow:hidden;border:1px solid #1e1e1e;background:var(--bg3);cursor:pointer;transition:all .25s;display:flex;flex-direction:column;}
+.anime-card:active{border-color:var(--r);transform:translateY(-2px);box-shadow:var(--glow);}
+.anime-card.grid-card{width:auto;flex-shrink:unset;}
+.card-img{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--bg3);display:block;}
+.card-body{padding:7px 8px;}
+.card-title{font-weight:700;font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-meta{font-size:0.62rem;color:var(--g);margin-top:2px;}
+.card-badges{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.badge{font-size:0.55rem;font-family:'Orbitron',monospace;padding:2px 5px;border-radius:2px;letter-spacing:1px;background:var(--r);color:#fff;}
+.badge.new{background:#059669;}
+.badge.estreno{background:#7c3aed;}
+
+/* EMPTY */
+.no-results{text-align:center;padding:60px 20px;color:var(--g);}
+.no-results .icon{font-size:3rem;margin-bottom:12px;}
+.no-results p{font-size:0.9rem;letter-spacing:1px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">
+      <span class="r">A</span>NIM<span class="r">E</span><span class="r">S</span>
+      &nbsp;<span class="r">Y</span>3<span class="r">N</span>3R
+    </div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Buscar anime..." oninput="onSearch()"/>
+  </div>
+</header>
+
+<div class="filters" id="filtersBar">
+  <button class="filter-btn active" onclick="filterCat(this,'all')">Todos</button>
+</div>
+
+<main id="mainContent">
+  <div class="no-results"><div class="icon">⏳</div><p>Cargando animes...</p></div>
+</main>
+
+<script>
+// ── SUPABASE ──────────────────────────────────────────
+const SB_URL = 'https://uwuayxznavlagbfzusbl.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV3dWF5eHpuYXZsYWdiZnp1c2JsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxODA4ODMsImV4cCI6MjA5Mzc1Njg4M30.5LOtCTdls4han7wRdvzF2jJgAet7z6PRAKQUiCnLpsk';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+// ── ESTADO ────────────────────────────────────────────
+let allAnimes = [];
+let currentCat = 'all';
+let searchTerm = '';
+
+// ── CARGAR ────────────────────────────────────────────
+async function loadAll() {
+  try {
+    const { data, error } = await sb.from('animes').select('*').order('created_at', { ascending: false });
+    if (error) {
+      document.getElementById('mainContent').innerHTML =
+        `<div class="no-results"><div class="icon">❌</div><p>Error: ${error.message}</p></div>`;
+      return;
+    }
+    allAnimes = data || [];
+    buildFilters();
+    renderHome();
+  } catch(e) {
+    document.getElementById('mainContent').innerHTML =
+      `<div class="no-results"><div class="icon">❌</div><p>Error de conexión</p></div>`;
+  }
+}
+
+// ── FILTROS ───────────────────────────────────────────
+function buildFilters() {
+  const cats = [...new Set(allAnimes.map(a => a.categoria).filter(Boolean))];
+  const bar = document.getElementById('filtersBar');
+  bar.innerHTML = `<button class="filter-btn active" onclick="filterCat(this,'all')">Todos</button>`
+    + cats.map(c => `<button class="filter-btn" onclick="filterCat(this,'${c}')">${c}</button>`).join('');
+}
+
+function filterCat(el, cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentCat = cat;
+  renderHome();
+}
+
+function onSearch() {
+  searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+  renderHome();
+}
+
+// ── RENDER ────────────────────────────────────────────
+function renderHome() {
+  const main = document.getElementById('mainContent');
+  let list = [...allAnimes];
+
+  if (currentCat !== 'all') list = list.filter(a => a.categoria === currentCat);
+  if (searchTerm) list = list.filter(a => a.nombre && a.nombre.toLowerCase().includes(searchTerm));
+
+  if (!list.length) {
+    main.innerHTML = `<div class="no-results"><div class="icon">🎌</div><p>No se encontraron animes</p></div>`;
+    return;
+  }
+
+  // Si hay búsqueda o filtro de categoría → mostrar en grid
+  if (searchTerm || currentCat !== 'all') {
+    main.innerHTML = `<div class="anime-grid-search">${list.map(a => cardHTML(a, true)).join('')}</div>`;
+    return;
+  }
+
+  let html = '';
+
+  // Secciones especiales
+  const secs = [
+    { key: 'populares', label: 'POPULARES', icon: '🔥' },
+    { key: 'estreno',   label: 'ESTRENOS',  icon: '🎬' },
+    { key: 'nuevos',    label: 'NUEVOS',    icon: '✨' },
+  ];
+
+  secs.forEach(sec => {
+    const items = list.filter(a => a.seccion && a.seccion.includes(sec.key));
+    if (!items.length) return;
+    html += seccionHTML(sec.icon, sec.label, items);
+  });
+
+  // Todos los animes por categoría (siempre aparecen)
+  const cats = [...new Set(list.map(a => a.categoria).filter(Boolean))];
+  if (cats.length > 0) {
+    cats.forEach(cat => {
+      const items = list.filter(a => a.categoria === cat);
+      if (!items.length) return;
+      html += seccionHTML('📂', cat.toUpperCase(), items);
+    });
+  } else {
+    // Sin categoría — mostrar todos
+    html += seccionHTML('🎌', 'TODOS LOS ANIMES', list);
+  }
+
+  main.innerHTML = html || `<div class="no-results"><div class="icon">🎌</div><p>No hay animes aún</p></div>`;
+}
+
+function seccionHTML(icon, label, items) {
+  return `<div class="anime-section">
+    <div class="sec-header">
+      <span class="sec-icon">${icon}</span>
+      <span class="sec-label">${label}</span>
+      <div class="sec-line"></div>
+    </div>
+    <div class="anime-row">${items.map(a => cardHTML(a, false)).join('')}</div>
+  </div>`;
+}
+
+function cardHTML(a, grid) {
+  const secciones = (a.seccion || '').split(',');
+  const badges = secciones.map(s => {
+    if (s === 'populares') return `<span class="badge">🔥 POP</span>`;
+    if (s === 'estreno')   return `<span class="badge estreno">🎬 ESTRENO</span>`;
+    if (s === 'nuevos')    return `<span class="badge new">✨ NUEVO</span>`;
+    return '';
+  }).join('');
+
+  const imgSrc = a.portada_url || '';
+
+  return `<div class="anime-card${grid ? ' grid-card' : ''}" onclick="goAnime('${a.id}')">
+    <img class="card-img" src="${imgSrc}" loading="lazy"
+         onerror="this.style.background='#1a1a1a';this.removeAttribute('src')"/>
+    <div class="card-body">
+      <div class="card-title">${a.nombre || ''}</div>
+      <div class="card-meta">${a.temporada || ''}</div>
+      <div class="card-badges">${badges}</div>
+    </div>
+  </div>`;
+}
+
+function goAnime(id) {
+  window.location.href = 'anime.html?id=' + id;
+}
+
+// ── INIT ──────────────────────────────────────────────
+loadAll();
+</script>
+</body>
+</html>
